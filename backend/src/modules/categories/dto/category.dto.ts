@@ -1,4 +1,4 @@
-import { IsIn, IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
+import { IsIn, IsNotEmpty, IsOptional, IsString, IsUUID, MaxLength } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { CATEGORY_TYPES } from '../entities/category.entity';
 
@@ -12,6 +12,11 @@ export class CreateCategoryDto {
   @ApiProperty({ enum: CATEGORY_TYPES, example: 'PRODUCT' })
   @IsIn(CATEGORY_TYPES, { message: 'Select a valid category type.' })
   type: string;
+
+  @ApiPropertyOptional({ description: 'Parent category ID for an expense subcategory.' })
+  @IsOptional()
+  @IsUUID()
+  parentId?: string;
 }
 
 export class UpdateCategoryDto {

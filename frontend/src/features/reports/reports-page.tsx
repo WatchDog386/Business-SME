@@ -28,6 +28,7 @@ import { cn, formatKES } from '@/lib/utils';
 import { barColor, barStripes } from '@/lib/chart-colors';
 import { useIsDesktop } from '@/hooks/use-is-desktop';
 import { DesktopReportsPage } from './desktop-reports-page';
+import { AccountingReportsPage } from './accounting-reports-page';
 
 const TZ = 'Africa/Nairobi';
 const isoDay = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' });
@@ -147,6 +148,7 @@ const METHOD_STYLE: Record<string, { label: string; icon: typeof Wallet; tint: s
 export function ReportsPage() {
   const isDesktop = useIsDesktop();
   const [searchParams] = useSearchParams();
+  if (searchParams.get('view') === 'accounting') return <AccountingReportsPage />;
   // Desktop opens the period overview; ?view=daily (or phones) opens the daily report
   if (isDesktop && searchParams.get('view') !== 'daily') return <DesktopReportsPage />;
   return <DailyReportPage />;
@@ -245,6 +247,11 @@ function DailyReportPage() {
           </button>
         </div>
       </header>
+
+      <Link to="/reports?view=accounting" className="flex items-center justify-between rounded-2xl border border-edge bg-surface px-4 py-3 text-sm font-semibold text-foreground-2 hover:bg-surface-2">
+        <span>Balance sheets, ledgers and accounting reports</span>
+        <span aria-hidden className="text-accent">Open →</span>
+      </Link>
 
       {/* Daily, weekly, monthly or yearly */}
       <div role="tablist" aria-label="Report period" className="grid grid-cols-4 gap-1 rounded-full bg-white p-1 shadow-[0_1px_2px_rgba(15,23,42,0.06)] [.dark_&]:bg-white/10">

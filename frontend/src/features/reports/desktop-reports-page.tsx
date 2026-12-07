@@ -165,6 +165,10 @@ export function DesktopReportsPage() {
               <CalendarDays className="h-3.5 w-3.5" aria-hidden />
               Daily report
             </ToolbarButton>
+            <ToolbarButton variant="outline" onClick={() => navigate('/reports?view=accounting')}>
+              <Wallet className="h-3.5 w-3.5" aria-hidden />
+              Accounting statements
+            </ToolbarButton>
             <ToolbarButton onClick={() => void downloadPl()} disabled={downloading}>
               <FileDown className="h-3.5 w-3.5" aria-hidden />
               {downloading ? 'Preparing…' : 'Profit & loss'}

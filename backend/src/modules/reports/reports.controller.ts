@@ -3,6 +3,7 @@ import {
   Controller,
   Get,
   Patch,
+  Post,
   Query,
   Res,
   UseGuards,
@@ -22,8 +23,10 @@ import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { BusinessGuard } from '../../common/guards/business.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
-import { CurrentBusiness } from '../../common/decorators/current-user.decorator';
+import { CurrentBusiness, CurrentUser } from '../../common/decorators/current-user.decorator';
 import { UserRole } from '../../common/types/auth-user.interface';
+import { AccountingReportPdfDto } from './dto/accounting-report.dto';
+import { CreateAccountingJournalDto } from './dto/accounting-journal.dto';
 import {
   DateRangeQueryDto,
   ExpenseExportQueryDto,
@@ -188,6 +191,40 @@ export class ReportsController {
     @Query() query: DateRangeQueryDto,
   ) {
     return this.reportsService.expenseSummary(business.id, query.from, query.to);
+  }
+
+  @Get('accounting')
+  @ApiOperation({ summary: 'Accounting statements from recorded sales, payments and approved expenses' })
+  accounting(
+    @CurrentBusiness() business: { id: string },
+    @Query() query: DateRangeQueryDto,
+  ) {
+    return this.reportsService.accounting(business.id, query.from, query.to);
+  }
+
+  @Post('accounting/journals')
+  @ApiOperation({ summary: 'Post a balanced manual journal entry or opening balance' })
+  createAccountingJournal(
+    @CurrentBusiness() business: { id: string },
+    @CurrentUser() user: { id: string },
+    @Body() dto: CreateAccountingJournalDto,
+  ) {
+    return this.reportsService.createAccountingJournal(business.id, user.id, dto);
+  }
+
+  @Post('accounting/pdf')
+  @ApiOperation({ summary: 'Render edited accounting report preview as PDF' })
+  async accountingPdf(
+    @CurrentBusiness() business: BusinessCtx,
+    @Query() query: DateRangeQueryDto,
+    @Body() report: AccountingReportPdfDto,
+    @Res() res: Response,
+  ) {
+    const file = await this.exportService.accountingPdf(exportContext(business, query), report);
+    res.setHeader('Content-Type', file.contentType);
+    res.setHeader('Content-Disposition', `inline; filename="${file.filename}"`);
+    res.setHeader('Access-Control-Expose-Headers', 'Content-Disposition');
+    res.send(file.buffer);
   }
 
   @Get('sales/export.csv')

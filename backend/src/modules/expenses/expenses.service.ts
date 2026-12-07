@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   ForbiddenException,
   Injectable,
@@ -61,7 +62,8 @@ export class ExpensesService {
     const qb = this.repo
       .createQueryBuilder('expense')
       .leftJoin('categories', 'category', 'category.id = expense.categoryId')
-      .addSelect('category.name', 'category_name')
+      .leftJoin('categories', 'parentCategory', 'parentCategory.id = category.parentId')
+      .addSelect("CASE WHEN parentCategory.name IS NULL THEN category.name ELSE parentCategory.name || ' / ' || category.name END", 'category_name')
       .where('expense.businessId = :businessId', { businessId });
 
     // Employees only see what they submitted themselves.
@@ -122,7 +124,8 @@ export class ExpensesService {
     const result = await this.repo
       .createQueryBuilder('expense')
       .leftJoin('categories', 'category', 'category.id = expense.categoryId')
-      .addSelect('category.name', 'category_name')
+      .leftJoin('categories', 'parentCategory', 'parentCategory.id = category.parentId')
+      .addSelect("CASE WHEN parentCategory.name IS NULL THEN category.name ELSE parentCategory.name || ' / ' || category.name END", 'category_name')
       .where('expense.id = :id', { id })
       .andWhere('expense.businessId = :businessId', { businessId })
       .getRawAndEntities();
@@ -149,10 +152,17 @@ export class ExpensesService {
     actor: ExpenseActor,
     timezone?: string,
   ): Promise<Expense> {
+    if (dto.taxAmount != null && dto.taxAmount > dto.amount) {
+      throw new BadRequestException('Tax included cannot be greater than the expense total.');
+    }
     const autoApprove = isApprover(actor.role);
     const expense = this.repo.create({
       businessId,
       description: dto.description,
+      vendor: dto.vendor?.trim() || null,
+      reference: dto.reference?.trim() || null,
+      tax_amount: dto.taxAmount ?? null,
+      notes: dto.notes?.trim() || null,
       amount: Math.round(dto.amount),
       categoryId: dto.categoryId ?? null,
       payment_method: dto.paymentMethod ?? 'CASH',
@@ -191,9 +201,18 @@ export class ExpensesService {
   ): Promise<Expense> {
     const expense = await this.get(businessId, id, actor);
     this.assertCanModify(expense, actor);
+    const nextAmount = dto.amount ?? expense.amount;
+    const nextTax = dto.taxAmount === undefined ? expense.tax_amount : dto.taxAmount;
+    if (nextTax != null && nextTax > nextAmount) {
+      throw new BadRequestException('Tax included cannot be greater than the expense total.');
+    }
     const previous = { amount: expense.amount, description: expense.description };
     Object.assign(expense, {
       ...(dto.description !== undefined ? { description: dto.description } : {}),
+      ...(dto.vendor !== undefined ? { vendor: dto.vendor.trim() || null } : {}),
+      ...(dto.reference !== undefined ? { reference: dto.reference.trim() || null } : {}),
+      ...(dto.taxAmount !== undefined ? { tax_amount: dto.taxAmount || null } : {}),
+      ...(dto.notes !== undefined ? { notes: dto.notes.trim() || null } : {}),
       ...(dto.amount !== undefined ? { amount: Math.round(dto.amount) } : {}),
       ...(dto.categoryId !== undefined ? { categoryId: dto.categoryId } : {}),
       ...(dto.paymentMethod !== undefined

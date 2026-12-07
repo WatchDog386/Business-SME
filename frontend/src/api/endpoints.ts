@@ -149,7 +149,7 @@ export const categoriesApi = {
       url: '/categories',
       params: type ? { type } : {},
     }),
-  create: (data: { name: string; type: CategoryType }) =>
+  create: (data: { name: string; type: CategoryType; parentId?: string }) =>
     api<Category>({ method: 'POST', url: '/categories', data }),
 };
 
@@ -518,6 +518,10 @@ export const expensesApi = {
   create: (data: {
     description: string;
     amount: number;
+    vendor?: string | null;
+    reference?: string | null;
+    taxAmount?: number | null;
+    notes?: string | null;
     categoryId?: string;
     paymentMethod?: string;
     expenseDate?: string;
@@ -528,6 +532,10 @@ export const expensesApi = {
     data: Partial<{
       description: string;
       amount: number;
+      vendor: string | null;
+      reference: string | null;
+      taxAmount: number | null;
+      notes: string | null;
       categoryId: string;
       paymentMethod: string;
       expenseDate: string;
@@ -691,6 +699,29 @@ export const reportsApi = {
       url: '/reports/expenses',
       params,
     }),
+  accounting: (params: { from?: string; to?: string }) =>
+    api<import('./types').AccountingReportData>({
+      method: 'GET',
+      url: '/reports/accounting',
+      params,
+    }),
+  createAccountingJournal: (data: {
+    transactionDate: string;
+    reference?: string;
+    description: string;
+    lines: import('./types').AccountingJournalLine[];
+  }) => api<import('./types').AccountingJournalEntry>({
+    method: 'POST',
+    url: '/reports/accounting/journals',
+    data,
+  }),
+  accountingPdf: async (params: { from?: string; to?: string }, report: import('./types').AccountingPdfReport) => {
+    const res = await client.post<Blob>('/reports/accounting/pdf', report, {
+      params,
+      responseType: 'blob',
+    });
+    return res.data;
+  },
   /** Downloads a server-generated export (e.g. `profit-loss/export.xlsx`). */
   download: async (
     path: string,

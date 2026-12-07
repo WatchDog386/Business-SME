@@ -301,7 +301,9 @@ function ExpensesMobilePage() {
       >
         {categoriesQuery.data?.map((category) => (
           <option key={category.id} value={category.id}>
-            {category.name}
+            {category.parentId
+              ? `${categoriesQuery.data?.find((parent) => parent.id === category.parentId)?.name ?? ''} / ${category.name}`
+              : `${category.name} · general`}
           </option>
         ))}
       </Select>

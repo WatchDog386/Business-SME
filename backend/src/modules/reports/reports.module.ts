@@ -15,10 +15,16 @@ import { DailyReportSettings } from './entities/daily-report-settings.entity';
 import { DailyReportDeliveryService } from './daily-report-delivery.service';
 import { Business } from '../businesses/entities/business.entity';
 import { User } from '../users/entities/user.entity';
+import { Category } from '../categories/entities/category.entity';
+import { CategoriesModule } from '../categories/categories.module';
+import { AccountingJournalEntry } from './entities/accounting-journal-entry.entity';
+import { AuditModule } from '../audit/audit.module';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Sale, SaleItem, Expense, Customer, Payment, Subscription, Business, User, DailyReportDelivery, DailyReportSettings]),
+    CategoriesModule,
+    AuditModule,
+    TypeOrmModule.forFeature([Sale, SaleItem, Expense, Customer, Payment, Category, AccountingJournalEntry, Subscription, Business, User, DailyReportDelivery, DailyReportSettings]),
   ],
   providers: [ReportsService, ReportExportService, DailyReportService, DailyReportDeliveryService],
   controllers: [ReportsController],

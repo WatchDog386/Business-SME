@@ -4,6 +4,7 @@ import PDFDocument from 'pdfkit';
 import { DateTime } from 'luxon';
 import { ReportsService } from './reports.service';
 import { DailyReportService, type ReportPeriod } from './daily-report.service';
+import { AccountingReportPdfDto } from './dto/accounting-report.dto';
 import { formatMoney } from '../../common/utils/money';
 
 export interface ExportContext {
@@ -116,8 +117,12 @@ export class ReportExportService {
     list.columns = [
       { header: 'Date', key: 'date', width: 14 },
       { header: 'Description', key: 'description', width: 40 },
+      { header: 'Supplier', key: 'vendor', width: 26 },
+      { header: 'Invoice / receipt no.', key: 'reference', width: 22 },
       { header: 'Category', key: 'category', width: 22 },
       { header: 'Payment method', key: 'paymentMethod', width: 16 },
+      { header: 'Tax included', key: 'taxAmount', width: 16 },
+      { header: 'Business purpose / notes', key: 'notes', width: 40 },
       { header: 'Status', key: 'status', width: 12 },
       { header: 'Amount', key: 'amount', width: 16 },
     ];
@@ -126,6 +131,7 @@ export class ReportExportService {
       list.addRow({ ...d, date: this.localDate(d.date, ctx.timezone) });
     }
     list.getColumn('amount').numFmt = money;
+    list.getColumn('taxAmount').numFmt = money;
     const listTotal = list.addRow({
       description: 'Total',
       amount: details.reduce((acc, d) => acc + d.amount, 0),
@@ -189,16 +195,37 @@ export class ReportExportService {
       this.pdfTable(
         doc,
         `Expenses (${details.length})`,
-        details.map((d): Row => [
-          `${this.localDate(d.date, ctx.timezone)}  ${d.description}  ·  ${d.category}`,
-          m(d.amount),
-        ]),
+        details.flatMap((d): Row[] => {
+          const rows: Row[] = [[
+            `${this.localDate(d.date, ctx.timezone)}  ${d.description}  ·  ${d.category}${d.vendor ? `  ·  Paid to ${d.vendor}` : ''}${d.reference ? `  ·  Ref ${d.reference}` : ''}`,
+            m(d.amount),
+          ]];
+          if (d.taxAmount) rows.push([`   Tax included: ${m(d.taxAmount)}${d.notes ? `  ·  ${d.notes}` : ''}`, '']);
+          else if (d.notes) rows.push([`   ${d.notes}`, '']);
+          return rows;
+        }),
       );
     });
     return this.pdfFile(buffer, 'expenses', ctx);
   }
 
   /** The report for one day, week, month or year, as a PDF to keep or send to the owner. */
+  /** Render the exact edited report rows prepared in the accounting preview. */
+  async accountingPdf(ctx: ExportContext, report: AccountingReportPdfDto): Promise<ExportFile> {
+    const { start, end } = this.range(ctx);
+    const buffer = await this.renderPdf((doc) => {
+      this.pdfHeader(doc, ctx, report.title, start, end);
+      if (report.period) {
+        doc.font('Helvetica').fontSize(10).fillColor(MUTED).text(report.period);
+        doc.moveDown(0.5);
+      }
+      for (const section of report.sections) {
+        this.pdfTable(doc, section.title, section.rows.map((row): Row => [row.label, row.value]));
+      }
+    });
+    return this.pdfFile(buffer, 'accounting-report', ctx);
+  }
+
   async dailyPdf(ctx: ExportContext, date?: string, data?: DailyReportData, period: ReportPeriod = 'day'): Promise<ExportFile> {
     const r = data ?? await this.dailyReports.report(ctx.businessId, date, ctx.timezone, period);
     const words = PERIOD_WORDS[r.period ?? period];

@@ -100,6 +100,8 @@ export interface Category {
   businessId: string;
   type: CategoryType;
   name: string;
+  accountCode: string | null;
+  parentId: string | null;
   created_at: string;
 }
 
@@ -313,6 +315,10 @@ export interface Expense {
   businessId: string;
   categoryId: string | null;
   description: string;
+  vendor: string | null;
+  reference: string | null;
+  tax_amount: number | null;
+  notes: string | null;
   amount: number;
   payment_method: string;
   receipt_url: string | null;
@@ -484,6 +490,89 @@ export interface ProfitLoss {
   salesCount: number;
   averageSaleValue: number;
   revenueByMethod: Array<{ method: string; total: number }>;
+}
+
+export interface AccountingAccount {
+  code: string;
+  name: string;
+  type: string;
+}
+
+export type AccountingAccountType = 'ASSET' | 'LIABILITY' | 'EQUITY' | 'REVENUE' | 'EXPENSE';
+
+export interface AccountingJournalLine {
+  accountCode: string;
+  accountName: string;
+  accountType: AccountingAccountType;
+  debit: number;
+  credit: number;
+}
+
+export interface AccountingJournalEntry {
+  id: string;
+  businessId: string;
+  transactionDate: string;
+  reference: string | null;
+  description: string;
+  lines: AccountingJournalLine[];
+  createdById: string | null;
+}
+
+export interface AccountingLedgerRow {
+  id: string;
+  date: string;
+  reference: string;
+  description: string;
+  accountCode: string;
+  accountName: string;
+  debit: number;
+  credit: number;
+  counterpart: string;
+  source: 'SALE' | 'PAYMENT' | 'EXPENSE' | 'JOURNAL';
+  entryId: string;
+}
+
+export interface AccountingReportData {
+  from: string;
+  to: string;
+  basis: string;
+  notice: string;
+  chartOfAccounts: AccountingAccount[];
+  ledger: AccountingLedgerRow[];
+  trialBalance: {
+    rows: Array<{ accountCode: string; accountName: string; accountType: string; debit: number; credit: number }>;
+    totalDebit: number;
+    totalCredit: number;
+  };
+  balanceSheet: {
+    asOf: string;
+    assets: Array<{ name: string; amount: number }>;
+    liabilities: Array<{ name: string; amount: number }>;
+    equity: Array<{ name: string; amount: number }>;
+    totalAssets: number;
+    totalLiabilities: number;
+    totalEquity: number;
+  };
+  incomeStatement: { revenue: number; costOfGoodsSold: number; grossProfit: number; expenses: number; netIncome: number };
+  equityChanges: { openingEquity: number; netIncome: number; otherMovements: number; closingEquity: number };
+  cashFlow: {
+    cashReceived: number;
+    operatingExpensesPaid: number;
+    manualOperatingAdjustments: number;
+    netOperatingCash: number;
+    investingCashFlow: number;
+    financingCashFlow: number;
+    netChangeInCash: number;
+  };
+}
+
+export interface AccountingPdfReport {
+  title: string;
+  period?: string;
+  sections: Array<{
+    title: string;
+    rows: Array<{ label: string; value: string }>;
+  }>;
 }
 
 export interface DailySummaryRow {

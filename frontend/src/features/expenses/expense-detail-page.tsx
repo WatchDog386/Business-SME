@@ -243,6 +243,10 @@ export function ExpenseDetailPage() {
             <DetailRow label="Category" value={expense.category_name ?? 'Uncategorized'} />
             <DetailRow label="Payment method" value={expense.payment_method} />
             <DetailRow label="Expense date" value={formatDate(expense.expense_date)} />
+            {expense.vendor && <DetailRow label="Payee / supplier" value={expense.vendor} />}
+            {expense.reference && <DetailRow label="Invoice or receipt no." value={expense.reference} />}
+            {expense.tax_amount != null && <DetailRow label="Tax included" value={formatKES(expense.tax_amount)} />}
+            {expense.notes && <DetailRow label="Business purpose" value={expense.notes} />}
             <DetailRow label="Recorded" value={formatDateTime(expense.created_at)} />
             {expense.reviewed_at && (
               <DetailRow label="Reviewed" value={formatDateTime(expense.reviewed_at)} />
@@ -343,6 +347,10 @@ export function ExpenseDetailPage() {
           defaultValues={{
             id: expense.id,
             description: expense.description,
+            vendor: expense.vendor,
+            reference: expense.reference,
+            tax_amount: expense.tax_amount,
+            notes: expense.notes,
             amount: expense.amount,
             categoryId: expense.categoryId,
             payment_method: expense.payment_method,

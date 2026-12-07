@@ -46,17 +46,23 @@ export function CategoryPicker({
   const { canManage } = useRole();
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState('');
+  const [parentId, setParentId] = useState('');
   const [error, setError] = useState<string | null>(null);
 
   const categories = useQuery({ queryKey: ['categories', type], queryFn: () => categoriesApi.list(type) });
 
   const create = useMutation({
-    mutationFn: () => categoriesApi.create({ name: name.trim(), type }),
+    mutationFn: () => categoriesApi.create({
+      name: name.trim(),
+      type,
+      ...(type === 'EXPENSE' && parentId ? { parentId } : {}),
+    }),
     onSuccess: async (category) => {
       await queryClient.invalidateQueries({ queryKey: ['categories', type] });
       onChange(category.id);
       setAdding(false);
       setName('');
+      setParentId('');
       setError(null);
     },
     onError: (err) => setError(apiErrorMessage(err)),
@@ -86,29 +92,38 @@ export function CategoryPicker({
               dark ? 'text-[#9BD84F]' : 'text-brand-600',
             )}
           >
-            <Plus className="h-3.5 w-3.5" aria-hidden /> New category
+            <Plus className="h-3.5 w-3.5" aria-hidden /> {type === 'EXPENSE' ? 'New category or subcategory' : 'New category'}
           </button>
         )}
       </div>
 
       {adding ? (
-        <div className="flex gap-2">
-          <Input
-            id={id}
-            autoFocus
-            value={name}
-            maxLength={120}
-            placeholder={`New ${NOUN[type]}, e.g. ${type === 'SALE' ? 'Installation' : 'Transport'}`}
-            onChange={(e) => setName(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault();
-                save();
-              }
-              if (e.key === 'Escape') setAdding(false);
-            }}
-            className={selectClassName}
-          />
+        <div className="space-y-2">
+          {type === 'EXPENSE' && (
+            <Select aria-label="Parent expense category" value={parentId} onChange={(e) => setParentId(e.target.value)}>
+              <option value="">Top-level category</option>
+              {(categories.data ?? []).filter((category) => !category.parentId).map((category) => (
+                <option key={category.id} value={category.id}>{category.name}</option>
+              ))}
+            </Select>
+          )}
+          <div className="flex gap-2">
+            <Input
+              id={id}
+              autoFocus
+              value={name}
+              maxLength={120}
+              placeholder={`New ${NOUN[type]}, e.g. ${type === 'SALE' ? 'Installation' : 'Transport'}`}
+              onChange={(e) => setName(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  save();
+                }
+                if (e.key === 'Escape') setAdding(false);
+              }}
+              className={selectClassName}
+            />
           <button
             type="button"
             data-keep-color
@@ -130,6 +145,7 @@ export function CategoryPicker({
           >
             <X className="h-5 w-5" aria-hidden />
           </button>
+          </div>
         </div>
       ) : (
         <Select
@@ -139,11 +155,18 @@ export function CategoryPicker({
           className={selectClassName}
         >
           <option value="">No category</option>
-          {categories.data?.map((category) => (
-            <option key={category.id} value={category.id}>
-              {category.name}
-            </option>
-          ))}
+          {type === 'EXPENSE'
+            ? (categories.data ?? []).filter((category) => !category.parentId).map((parent) => (
+                <optgroup key={parent.id} label={parent.name}>
+                  <option value={parent.id}>{parent.name} · general</option>
+                  {(categories.data ?? []).filter((child) => child.parentId === parent.id).map((child) => (
+                    <option key={child.id} value={child.id}>{child.name}</option>
+                  ))}
+                </optgroup>
+              ))
+            : categories.data?.map((category) => (
+                <option key={category.id} value={category.id}>{category.name}</option>
+              ))}
         </Select>
       )}
       {error && <p className="mt-1 text-xs text-danger">{error}</p>}

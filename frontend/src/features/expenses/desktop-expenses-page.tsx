@@ -486,7 +486,9 @@ export function DesktopExpensesPage() {
                 { value: '', label: 'All categories' },
                 ...(categoriesQuery.data ?? []).map((category) => ({
                   value: category.id,
-                  label: category.name,
+                  label: category.parentId
+                    ? `${categoriesQuery.data?.find((parent) => parent.id === category.parentId)?.name ?? ''} / ${category.name}`
+                    : `${category.name} · general`,
                 })),
               ]}
             />
@@ -580,6 +582,10 @@ export function DesktopExpensesPage() {
             defaultValues={{
               id: editExpense.id,
               description: editExpense.description,
+              vendor: editExpense.vendor,
+              reference: editExpense.reference,
+              tax_amount: editExpense.tax_amount,
+              notes: editExpense.notes,
               amount: editExpense.amount,
               categoryId: editExpense.categoryId,
               payment_method: editExpense.payment_method,

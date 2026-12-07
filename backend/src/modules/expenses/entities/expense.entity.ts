@@ -19,6 +19,18 @@ export class Expense extends BaseEntity {
   @Column({ type: 'varchar', length: 150 })
   description: string;
 
+  @Column({ type: 'varchar', length: 120, nullable: true })
+  vendor: string | null;
+
+  @Column({ type: 'varchar', length: 100, nullable: true })
+  reference: string | null;
+
+  @Column({ type: 'int', nullable: true })
+  tax_amount: number | null;
+
+  @Column({ type: 'varchar', length: 500, nullable: true })
+  notes: string | null;
+
   @Column({ type: 'int' })
   amount: number;
 

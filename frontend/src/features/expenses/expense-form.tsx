@@ -22,6 +22,10 @@ const RECEIPT_MAX_BYTES = 2 * 1024 * 1024;
 
 const schema = z.object({
   description: z.string().min(2, 'Describe this expense.').max(150),
+  vendor: z.string().max(120).optional(),
+  reference: z.string().max(100).optional(),
+  taxAmount: z.string().optional(),
+  notes: z.string().max(500).optional(),
   amount: z.coerce
     .number({ invalid_type_error: 'Enter the amount.' })
     .min(1, 'Enter a valid amount.'),
@@ -43,6 +47,10 @@ export function ExpenseForm({
   defaultValues?: {
     id: string;
     description: string;
+    vendor?: string | null;
+    reference?: string | null;
+    tax_amount?: number | null;
+    notes?: string | null;
     amount: number;
     categoryId: string | null;
     payment_method: string;
@@ -93,6 +101,10 @@ export function ExpenseForm({
     resolver: zodResolver(schema),
     defaultValues: {
       description: defaultValues?.description ?? '',
+      vendor: defaultValues?.vendor ?? '',
+      reference: defaultValues?.reference ?? '',
+      taxAmount: defaultValues?.tax_amount ? String(defaultValues.tax_amount) : '',
+      notes: defaultValues?.notes ?? '',
       amount: defaultValues?.amount ?? 0,
       categoryId: defaultValues?.categoryId ?? '',
       paymentMethod: defaultValues?.payment_method ?? 'CASH',
@@ -105,6 +117,10 @@ export function ExpenseForm({
     mutationFn: (values: FormValues) => {
       const payload = {
         description: values.description,
+        vendor: values.vendor?.trim() ?? '',
+        reference: values.reference?.trim() ?? '',
+        taxAmount: values.taxAmount ? Number(values.taxAmount) : null,
+        notes: values.notes?.trim() ?? '',
         amount: values.amount,
         categoryId: values.categoryId || undefined,
         paymentMethod: values.paymentMethod || 'CASH',
@@ -157,6 +173,37 @@ export function ExpenseForm({
           </p>
         )}
       </div>
+      <details className="rounded-2xl border border-edge bg-surface-2 px-4 py-3">
+        <summary className="cursor-pointer text-sm font-medium text-foreground-2">Supplier, tax and notes</summary>
+        <div className="mt-4 space-y-3">
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <Label htmlFor="expense-vendor">Payee / supplier</Label>
+              <Input id="expense-vendor" placeholder="Who was paid?" {...register('vendor')} />
+            </div>
+            <div>
+              <Label htmlFor="expense-reference">Invoice or receipt no.</Label>
+              <Input id="expense-reference" placeholder="Optional reference" {...register('reference')} />
+            </div>
+          </div>
+          <div>
+            <Label htmlFor="expense-tax">Tax included in amount (KSh)</Label>
+            <Input id="expense-tax" type="number" inputMode="numeric" min={0} placeholder="0" {...register('taxAmount')} />
+            <p className="mt-1 text-xs text-foreground-4">Enter the tax part of the total above, if shown on the receipt.</p>
+          </div>
+          <div>
+            <Label htmlFor="expense-notes">Business purpose / notes</Label>
+            <textarea
+              id="expense-notes"
+              rows={2}
+              maxLength={500}
+              placeholder="Add context for the bookkeeper"
+              className="min-h-20 w-full rounded-2xl border border-edge bg-field px-4 py-3 text-[15px] text-foreground placeholder:text-foreground-4 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"
+              {...register('notes')}
+            />
+          </div>
+        </div>
+      </details>
       <div className="grid grid-cols-2 gap-3">
         <div>
           <Label htmlFor="expense-amount">Amount (KSh)</Label>

@@ -28,6 +28,31 @@ export class CreateExpenseDto {
   @MaxLength(150)
   description: string;
 
+  @ApiPropertyOptional({ example: 'ABC Supplies Ltd' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  vendor?: string;
+
+  @ApiPropertyOptional({ example: 'INV-2026-014' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  reference?: string;
+
+  @ApiPropertyOptional({ example: 1600, description: 'Tax component already included in amount, in the business currency.' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  taxAmount?: number;
+
+  @ApiPropertyOptional({ example: 'Replacement parts for the delivery bike.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  notes?: string;
+
   @ApiProperty({ example: 8500 })
   @Type(() => Number)
   @IsInt()
@@ -67,6 +92,31 @@ export class UpdateExpenseDto {
   @IsString()
   @MaxLength(150)
   description?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  vendor?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  reference?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  taxAmount?: number;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  notes?: string;
 
   @ApiPropertyOptional()
   @IsOptional()
